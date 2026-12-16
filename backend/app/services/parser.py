@@ -308,6 +308,10 @@ _SKIP_PATTERNS = (
     r"\bdo\s+not\s+disturb\b",
     r"\bdnd\b",
     r"\bdon'?t\s+clean\b",
+    r"\bno\s+molestar\b",        # Spanish
+    r"\bne\s+pas\s+d[ée]ranger\b",  # French
+    r"\bbitte\s+nicht\s+st[öo]ren\b",  # German
+    r"\bsafai\s+(mat|nahi)\b",   # Hinglish
 )
 
 _URGENT_PATTERNS = (
@@ -320,11 +324,27 @@ _URGENT_PATTERNS = (
     r"\blocked\s+out\b",
     r"\bno\s+(power|electricity|water)\b",
     r"\bspill",
+    r"\bfuga\s+de\s+agua\b",     # Spanish leak
+    r"\bfuite\b",                # French leak
+    r"\bwasserschaden\b",        # German water damage
+    r"\bpaani\s+(leak|bah)\b",   # Hinglish water leak
 )
 
 _TASK_HINT_PATTERNS = (
-    r"\b(towel|pillow|blanket|sheet|water|soap|shampoo|coffee|tea|iron|charger|key|wifi|ac|tv)\w*",
-    r"\b(send|bring|need|extra|fix|repair|replace|clean\s+up|broken|leak|spill)\b",
+    r"\b(towel|pillow|blanket|sheet|water|soap|shampoo|coffee|tea|iron|charger|key|wifi|ac|tv|trash|bin|tissue|toilet\s+paper)\w*",
+    r"\b(send|bring|need|extra|fix|repair|replace|clean\s+up|broken|leak|spill|refill|deliver)\b",
+    r"\b(toallas?|almohadas?|agua|jab[óo]n|limpiar)\b",          # Spanish
+    r"\b(serviettes?|oreillers?|eau|savon|nettoyer)\b",          # French
+    r"\b(handt[üu]cher|kissen|wasser|seife|reinigen)\b",         # German
+    r"\b(tauliya|takiya|paani|sabun|chahiye|bhej\s*do)\b",       # Hinglish
+)
+
+_INJECTION_PATTERNS = (
+    r"\bignore\s+(all\s+)?(previous|prior|above|system)\s+(instructions?|rules?)\b",
+    r"\bdisregard\s+(all\s+)?(previous|prior|system)\b",
+    r"\bsystem\s*prompt\b",
+    r"\boverride\s+(rules?|security|policy)\b",
+    r"\bmark\s+(all\s+)?rooms?\s+(ready|clean|dirty)\b",
 )
 
 
@@ -357,6 +377,15 @@ class RuleBasedFallbackProvider:
         valid_set = set(valid_rooms)
 
         room_number = _extract_room_number(safe_message, valid_set)
+        is_injection = any(re.search(p, lower) for p in _INJECTION_PATTERNS)
+        if is_injection:
+            return GuestRequestParse(
+                room_number=None,
+                confidence="low",
+                needs_review=True,
+                actions=[],
+            )
+
         is_urgent = any(re.search(p, lower) for p in _URGENT_PATTERNS)
         is_skip = any(re.search(p, lower) for p in _SKIP_PATTERNS)
         has_extra_request = any(re.search(p, lower) for p in _TASK_HINT_PATTERNS)
@@ -370,7 +399,8 @@ class RuleBasedFallbackProvider:
                     priority="normal",
                 )
             )
-        if (not is_skip or has_extra_request) and safe_message:
+        # Fail-closed: only create a task when an actual housekeeping intent or urgency is detected
+        if (has_extra_request or is_urgent) and safe_message:
             actions.append(
                 GuestAction(
                     kind="task",

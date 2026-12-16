@@ -6,7 +6,7 @@ from sqlmodel import Session
 
 from app.config import settings
 from app.database import engine, init_db, seed_rooms
-from app.routers import bookings, guest_requests, review_items, rooms, tasks
+from app.routers import bookings, guest_requests, mcp, review_items, rooms, tasks
 
 
 @asynccontextmanager
@@ -33,6 +33,7 @@ app.include_router(tasks.router)
 app.include_router(guest_requests.router)
 app.include_router(review_items.router)
 app.include_router(bookings.router)
+app.include_router(mcp.router)
 
 
 @app.get("/health")

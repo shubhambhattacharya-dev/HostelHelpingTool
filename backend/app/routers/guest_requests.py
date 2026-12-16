@@ -71,6 +71,8 @@ def submit_guest_request(
             "actions": [a.model_dump() for a in parsed.actions],
             "created_tasks": [],
             "skip_cleaning_today": False,
+            "parser_provider": outcome.provider,
+            "confidence": parsed.confidence,
             "message": "Routed to staff review queue.",
         }
 
@@ -90,6 +92,8 @@ def submit_guest_request(
             "actions": [a.model_dump() for a in parsed.actions],
             "created_tasks": [],
             "skip_cleaning_today": False,
+            "parser_provider": outcome.provider,
+            "confidence": parsed.confidence,
             "message": "Routed to staff review queue.",
         }
 
@@ -107,6 +111,8 @@ def submit_guest_request(
             "actions": [a.model_dump() for a in parsed.actions],
             "created_tasks": [],
             "skip_cleaning_today": False,
+            "parser_provider": outcome.provider,
+            "confidence": parsed.confidence,
             "message": "Routed to staff review queue.",
         }
 
@@ -168,5 +174,7 @@ def submit_guest_request(
         "actions": [a.model_dump() for a in parsed.actions],
         "created_tasks": [t.model_dump() for t in created_tasks],
         "skip_cleaning_today": skip_applied,
+        "parser_provider": outcome.provider,
+        "confidence": parsed.confidence,
         "message": f"Routed request to room {room.number}.",
     }

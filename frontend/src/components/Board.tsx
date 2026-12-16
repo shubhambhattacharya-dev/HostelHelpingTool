@@ -10,7 +10,7 @@ export interface StatusColumnConfig {
   countBadge: string;
 }
 
-// Single source of truth for board columns & mobile tabs (easy to extend for Drill A: out_of_order)
+// Single source of truth for board columns & mobile tabs
 export const STATUS_COLUMNS: StatusColumnConfig[] = [
   {
     id: "dirty",

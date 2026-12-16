@@ -3,6 +3,7 @@ import * as api from "./api/client";
 import type { Room, RoomStatus, ReviewItem } from "./api/types";
 import { Board } from "./components/Board";
 import { GuestRequestBar } from "./components/GuestRequestBar";
+import { McpSheet } from "./components/McpSheet";
 import { ReviewBanner } from "./components/ReviewBanner";
 import { ReviewSheet } from "./components/ReviewSheet";
 import { RoomDrawer } from "./components/RoomDrawer";
@@ -28,6 +29,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<RoomStatus>("dirty");
   const [selectedRoomNumber, setSelectedRoomNumber] = useState<string | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [mcpOpen, setMcpOpen] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -152,11 +154,20 @@ export function App() {
           "AI could not confidently route this message. Saved to Needs Review."
         );
       } else {
-        const skip = res.skip_cleaning_today ? " Skip cleaning set." : "";
-        showToast(
-          "success",
-          `Task created for Room ${res.room_number}.${skip}`
-        );
+        const taskCount = res.created_tasks?.length ?? 0;
+        if (taskCount > 0 && res.skip_cleaning_today) {
+          showToast(
+            "success",
+            `Task created for Room ${res.room_number}. Skip cleaning set.`
+          );
+        } else if (res.skip_cleaning_today) {
+          showToast(
+            "success",
+            `Skip cleaning set for Room ${res.room_number}.`
+          );
+        } else {
+          showToast("success", `Task created for Room ${res.room_number}.`);
+        }
       }
       await refresh();
       return true;
@@ -208,11 +219,11 @@ export function App() {
   return (
     <div className="flex min-h-dvh flex-col">
       {/* Executive top command rail */}
-      <header className="sticky top-0 z-40 h-12 border-b border-[#E9E7E1] bg-white">
+      <header className="sticky top-0 z-40 h-12 border-b border-[#E9E7E1] bg-white dark:border-[#22304A] dark:bg-[#111A2E]">
         <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             <span
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#242521]"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#242521] dark:bg-[#1E2C47]"
               aria-hidden="true"
             >
               <svg className="h-4 w-4 text-white" viewBox="0 0 24 16" fill="none">
@@ -221,12 +232,22 @@ export function App() {
                 <circle cx="12" cy="8" r="1.7" fill="#C8B994" />
               </svg>
             </span>
-            <h1 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[#242521]">
+            <h1 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[#242521] dark:text-[#FBFAF7]">
               Butler <span className="hidden sm:inline">Housekeeping</span>
             </h1>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMcpOpen(true)}
+              aria-label="Connect AI via MCP"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#E9E7E1] bg-[#FBFAF7] px-2.5 text-[12px] font-semibold text-[#242521] transition-colors hover:bg-[#F0EEE8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9B8B62] dark:border-[#22304A] dark:bg-[#162238] dark:text-[#FBFAF7] dark:hover:bg-[#1E2C47]"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#6F8E72]" aria-hidden="true" />
+              MCP
+            </button>
+
             <ReviewBanner count={pendingReviewCount} onOpen={() => setReviewOpen(true)} />
 
             <button
@@ -345,6 +366,8 @@ export function App() {
         onResolve={handleResolveReview}
         onDismiss={handleDismissReview}
       />
+
+      <McpSheet open={mcpOpen} onClose={() => setMcpOpen(false)} />
 
       {/* Toast */}
       {toast && (

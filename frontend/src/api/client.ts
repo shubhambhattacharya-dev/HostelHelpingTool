@@ -10,7 +10,7 @@ import type {
   Room,
 } from "./types";
 
-const API_BASE_URL = (
+export const API_BASE_URL = (
   import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000"
 ).replace(/\/+$/, "");
 
@@ -180,5 +180,20 @@ export function sendBookingEvent(
   return request<BookingEventResponse>("/api/bookings/events", {
     method: "POST",
     body: JSON.stringify(input),
+  });
+}
+
+export interface McpToolSpec {
+  name: string;
+  description: string;
+}
+
+export function listMcpTools(signal?: AbortSignal): Promise<{
+  result?: { tools?: McpToolSpec[] };
+}> {
+  return request<{ result?: { tools?: McpToolSpec[] } }>("/api/mcp", {
+    method: "POST",
+    signal,
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
   });
 }
