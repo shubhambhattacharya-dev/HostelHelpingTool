@@ -36,6 +36,6 @@ app.include_router(bookings.router)
 app.include_router(mcp.router)
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health():
     return {"status": "ok"}
