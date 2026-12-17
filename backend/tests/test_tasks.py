@@ -25,6 +25,34 @@ def test_double_complete_is_strict_noop(client):
     assert second["room"]["status"] == "ready"
 
 
+def test_cannot_mark_room_ready_while_urgent_guest_task_is_open(client, session):
+    checkout = client.post("/api/rooms/101/checkout").json()
+    cleaning_task_id = checkout["tasks"][0]["id"]
+    session.add(
+        Task(
+            room_number="101",
+            title="Fix water leak",
+            kind="guest_request",
+            priority="urgent",
+        )
+    )
+    session.commit()
+
+    response = client.post(f"/api/tasks/{cleaning_task_id}/complete")
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "Resolve urgent guest tasks before marking the room ready"
+    )
+    rooms = client.get("/api/rooms").json()
+    room_101 = next(room_data for room_data in rooms if room_data["number"] == "101")
+    assert room_101["status"] == "dirty"
+    cleaning_task = next(
+        task for task in room_101["tasks"] if task["id"] == cleaning_task_id
+    )
+    assert cleaning_task["status"] == "open"
+
+
 def test_completing_guest_request_does_not_flip_occupied_room_to_ready(client, session):
     guest_task = Task(
         room_number="102",

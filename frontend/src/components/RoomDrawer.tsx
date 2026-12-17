@@ -44,6 +44,9 @@ export function RoomDrawer({
 
   const openTasks = (room.tasks ?? []).filter((t) => t.status === "open");
   const openCleaningTask = openTasks.find((t) => t.kind === "cleaning") ?? null;
+  const hasOpenUrgentTask = openTasks.some(
+    (task) => task.kind === "guest_request" && task.priority === "urgent"
+  );
 
   const isCheckingOut = busyAction === `checkout:${room.number}`;
   const isAssigning = busyAction === `assign:${room.number}`;
@@ -167,7 +170,7 @@ export function RoomDrawer({
               <>
                 <button
                   type="button"
-                  disabled={busyAction !== null || !openCleaningTask}
+                  disabled={busyAction !== null || !openCleaningTask || hasOpenUrgentTask}
                   onClick={() =>
                     openCleaningTask && onCompleteTask(openCleaningTask.id)
                   }
@@ -186,7 +189,7 @@ export function RoomDrawer({
                     {isAnyTaskBusy ? "Working…" : "Complete Cleaning → Mark Ready"}
                   </span>
                 </button>
-                {openTasks.some((task) => task.priority === "urgent") && (
+                {hasOpenUrgentTask && (
                   <p role="status" className="mt-2 rounded-lg border border-[#EED8D0] bg-[#F8ECE8] px-3 py-2 text-[12px] text-[#A85545]">
                     Resolve the urgent guest task before marking this room Ready.
                   </p>
