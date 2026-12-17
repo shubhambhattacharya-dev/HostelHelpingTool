@@ -44,21 +44,6 @@ def complete_task(
     if not room:
         raise HTTPException(status_code=404, detail="Room not found")
 
-    if task.kind == "cleaning" and room.status == "dirty":
-        unresolved_urgent_task = session.exec(
-            select(Task).where(
-                Task.room_number == room.number,
-                Task.kind == "guest_request",
-                Task.priority == "urgent",
-                Task.status == "open",
-            )
-        ).first()
-        if unresolved_urgent_task:
-            raise HTTPException(
-                status_code=409,
-                detail="Resolve urgent guest tasks before marking the room ready",
-            )
-
     task = session.exec(
         select(Task).where(Task.id == task_id).with_for_update()
     ).first()
@@ -67,6 +52,21 @@ def complete_task(
 
     # Strict idempotency: replaying an already-done task is a pure no-op
     if task.status != "done":
+        if task.kind == "cleaning" and room.status == "dirty":
+            unresolved_urgent_task = session.exec(
+                select(Task).where(
+                    Task.room_number == room.number,
+                    Task.kind == "guest_request",
+                    Task.priority == "urgent",
+                    Task.status == "open",
+                )
+            ).first()
+            if unresolved_urgent_task:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Resolve urgent guest tasks before marking the room ready",
+                )
+
         task.status = "done"
         task.completed_at = utc_now()
         session.add(task)

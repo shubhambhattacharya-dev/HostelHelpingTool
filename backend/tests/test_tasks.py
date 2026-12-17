@@ -53,6 +53,55 @@ def test_cannot_mark_room_ready_while_urgent_guest_task_is_open(client, session)
     assert cleaning_task["status"] == "open"
 
 
+def test_retry_of_old_completed_cleaning_task_is_noop_after_new_checkout_with_urgent_task(
+    client, session
+):
+    first_checkout = client.post("/api/rooms/101/checkout").json()
+    old_cleaning_task_id = first_checkout["tasks"][0]["id"]
+    first_completion = client.post(
+        f"/api/tasks/{old_cleaning_task_id}/complete"
+    ).json()
+    completed_at = first_completion["task"]["completed_at"]
+
+    check_in = client.post(
+        "/api/bookings/events",
+        json={
+            "event_id": "room-101-checkin-before-second-checkout",
+            "room_number": "101",
+            "event_type": "checked_in",
+            "occurred_at": "2026-12-16T12:00:00Z",
+        },
+    )
+    assert check_in.status_code == 200
+
+    second_checkout = client.post("/api/rooms/101/checkout").json()
+    new_cleaning_task_id = next(
+        task["id"]
+        for task in second_checkout["tasks"]
+        if task["kind"] == "cleaning" and task["status"] == "open"
+    )
+    session.add(
+        Task(
+            room_number="101",
+            title="Fix water leak",
+            kind="guest_request",
+            priority="urgent",
+        )
+    )
+    session.commit()
+
+    retry = client.post(f"/api/tasks/{old_cleaning_task_id}/complete")
+
+    assert retry.status_code == 200
+    body = retry.json()
+    assert body["task"]["status"] == "done"
+    assert body["task"]["completed_at"] == completed_at
+    assert body["room"]["status"] == "dirty"
+    assert next(
+        task for task in body["room"]["tasks"] if task["id"] == new_cleaning_task_id
+    )["status"] == "open"
+
+
 def test_completing_guest_request_does_not_flip_occupied_room_to_ready(client, session):
     guest_task = Task(
         room_number="102",
